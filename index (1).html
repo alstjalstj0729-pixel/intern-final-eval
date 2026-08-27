@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>글로벌우수인재 4기 과제발표 평가</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+<style>
+  :root{
+    --bg: #FAF7F2;
+    --surface: #FFFFFF;
+    --ink: #23201B;
+    --ink-soft: #6B6459;
+    --line: #E8E2D6;
+    --accent: #E8631A;
+    --accent-soft: #FCE7D9;
+    --accent-deep: #B94E13;
+    --good: #2E7D4F;
+    --good-soft: #E4F3EA;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(35,32,27,0.05), 0 1px 2px rgba(35,32,27,0.06);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{ min-height:100vh; display:flex; flex-direction:column; }
+
+  /* ---------- 공통 ---------- */
+  button{ font-family:inherit; cursor:pointer; border:none; }
+  input, select, textarea{ font-family:inherit; }
+  .btn{
+    padding:11px 20px; border-radius:10px; font-size:14px; font-weight:600;
+    transition:transform .08s ease, opacity .15s ease;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn-primary{ background:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-deep); }
+  .btn-ghost{ background:transparent; color:var(--ink-soft); border:1px solid var(--line); }
+  .btn-ghost:hover{ background:#F2EDE3; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+
+  .pill{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600;
+  }
+  .pill-done{ background:var(--good-soft); color:var(--good); }
+  .pill-pending{ background:#F2EDE3; color:var(--ink-soft); }
+
+  /* ---------- 로그인 ---------- */
+  .login-wrap{
+    flex:1; display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .login-card{
+    width:100%; max-width:380px; background:var(--surface);
+    border-radius:20px; padding:40px 32px; box-shadow:var(--shadow);
+    border:1px solid var(--line);
+  }
+  .login-badge{
+    width:44px; height:44px; border-radius:12px; background:var(--accent);
+    color:#fff; display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:15px; margin-bottom:20px;
+  }
+  .login-card h1{ font-size:20px; margin:0 0 4px; letter-spacing:-0.02em; }
+  .login-card p{ font-size:13px; color:var(--ink-soft); margin:0 0 28px; line-height:1.5; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; }
+  .field input{
+    width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid var(--line);
+    font-size:15px; background:#FDFCFA; letter-spacing:0.02em;
+  }
+  .field input:focus{ outline:none; border-color:var(--accent); background:#fff; }
+  .login-btn{ width:100%; margin-top:8px; padding:13px; font-size:15px; }
+  .login-error{
+    margin-top:14px; padding:10px 12px; background:#FDEDED; color:#B3261E;
+    border-radius:8px; font-size:13px; display:none;
+  }
+  .login-hint{ margin-top:22px; font-size:11.5px; color:#A79E8F; line-height:1.6; }
+
+  /* ---------- 헤더 / 레이아웃 ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 24px; background:var(--surface); border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:10;
+  }
+  .topbar-left{ display:flex; align-items:center; gap:10px; }
+  .topbar-logo{
+    width:30px; height:30px; border-radius:8px; background:var(--accent);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12px;
+  }
+  .topbar-title{ font-size:14px; font-weight:700; }
+  .topbar-sub{ font-size:11.5px; color:var(--ink-soft); }
+  .topbar-right{ display:flex; align-items:center; gap:12px; }
+  .whoami{ font-size:13px; color:var(--ink-soft); }
+  .whoami b{ color:var(--ink); }
+
+  .layout{ flex:1; display:flex; min-height:0; }
+  .sidebar{
+    width:280px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--line);
+    overflow-y:auto; padding:16px 12px;
+  }
+  .sidebar-title{
+    font-size:11px; font-weight:700; color:var(--ink-soft); text-transform:uppercase;
+    letter-spacing:0.06em; padding:8px 10px 10px;
+  }
+  .roster-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:11px 12px; border-radius:10px; cursor:pointer; margin-bottom:2px;
+    font-size:14px;
+  }
+  .roster-item:hover{ background:#F5F0E7; }
+  .roster-item.active{ background:var(--accent-soft); }
+  .roster-item.active .roster-name{ color:var(--accent-deep); font-weight:700; }
+  .roster-name{ font-weight:500; }
+  .roster-team{ font-size:11.5px; color:var(--ink-soft); }
+
+  .main{ flex:1; overflow-y:auto; padding:28px 32px; }
+  .main-inner{ max-width:760px; margin:0 auto; }
+
+  .empty-state{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    height:100%; text-align:center; color:var(--ink-soft); padding-top:80px;
+  }
+  .empty-state .icon{ font-size:36px; margin-bottom:12px; }
+
+  /* ---------- 평가 폼 ---------- */
+  .target-header{
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;
+  }
+  .target-header h2{ font-size:21px; margin:0 0 2px; }
+  .target-header .meta{ font-size:13px; color:var(--ink-soft); }
+
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; margin-bottom:16px;
+  }
+  .card h3{ font-size:14.5px; margin:0 0 14px; display:flex; align-items:center; gap:8px; }
+  .card h3 .num{
+    width:22px; height:22px; border-radius:6px; background:var(--accent-soft); color:var(--accent-deep);
+    display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;
+  }
+
+  .grade-row{ display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .grade-btn{
+    padding:9px 16px; border-radius:9px; border:1.5px solid var(--line); background:#FDFCFA;
+    font-size:13.5px; font-weight:600; color:var(--ink-soft);
+  }
+  .grade-btn.selected{ background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  textarea{
+    width:100%; min-height:76px; padding:12px 14px; border-radius:10px; border:1.5px solid var(--line);
+    font-size:14px; resize:vertical; background:#FDFCFA; line-height:1.5;
+  }
+  textarea:focus{ outline:none; border-color:var(--accent); background:#fff; }
+
+  .readonly-box{
+    background:#F7F4EE; border-radius:10px; padding:14px 16px; font-size:13.5px; line-height:1.6;
+    color:var(--ink-soft); white-space:pre-wrap;
+  }
+  .readonly-box b{ color:var(--ink); }
+
+  .score-grid{ display:grid; gap:14px; }
+  .score-item{ padding-bottom:14px; border-bottom:1px solid var(--line); }
+  .score-item:last-child{ border-bottom:none; padding-bottom:0; }
+  .score-q{ font-size:13.5px; line-height:1.5; margin-bottom:2px; }
+  .score-q-en{ font-size:12px; color:var(--ink-soft); margin-bottom:10px; }
+  .score-scale{ display:flex; gap:5px; }
+  .score-dot{
+    flex:1; height:34px; border-radius:8px; border:1.5px solid var(--line); background:#FDFCFA;
+    display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:600; color:var(--ink-soft);
+  }
+  .score-dot.selected{ background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  .decision-row{ display:flex; gap:8px; }
+  .decision-btn{
+    flex:1; padding:14px; border-radius:10px; border:1.5px solid var(--line); background:#FDFCFA;
+    font-size:14px; font-weight:600; color:var(--ink-soft); text-align:center;
+  }
+  .decision-btn.selected.extend{ background:var(--good-soft); border-color:var(--good); color:var(--good); }
+  .decision-btn.selected.end{ background:#FDEDED; border-color:#B3261E; color:#B3261E; }
+
+  .form-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+  .save-toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; padding:12px 22px; border-radius:10px; font-size:13.5px;
+    opacity:0; transition:all .25s ease; pointer-events:none; z-index:100;
+  }
+  .save-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- 관리자 대시보드 ---------- */
+  .stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
+  .stat-card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
+  .stat-card .label{ font-size:12.5px; color:var(--ink-soft); font-weight:600; margin-bottom:8px; }
+  .stat-card .value{ font-size:28px; font-weight:800; letter-spacing:-0.02em; }
+  .stat-card .value small{ font-size:15px; font-weight:600; color:var(--ink-soft); }
+  .progress-bar{ height:6px; background:#F2EDE3; border-radius:99px; margin-top:12px; overflow:hidden; }
+  .progress-bar-fill{ height:100%; background:var(--accent); border-radius:99px; transition:width .4s ease; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th, td{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th{ color:var(--ink-soft); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:0.03em; }
+
+  @media (max-width: 860px){
+    .sidebar{ width:100%; position:fixed; inset:0; top:57px; z-index:20; transform:translateX(-100%); transition:transform .2s ease; }
+    .sidebar.open{ transform:translateX(0); }
+    .layout{ position:relative; }
+    .main{ padding:20px 16px; }
+    .stat-grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="save-toast" id="toast">저장되었습니다</div>
+
+<script>
+/* =========================================================
+ * 설정 — Apps Script 배포 후 이 URL을 실제 웹앱 URL로 교체하세요
+ * ========================================================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxOTbYoD5GJWL3MzFL5iZYglNl3zaMHPpKUULCbu8R62fV9dvUL9jMwQI0JdzA2F-yB/exec';
+
+const GRADES = ['A', 'B+', 'B', 'C+', 'C'];
+
+const PEER_QUESTIONS = [
+  { kr: '발표 내용에서 과제의 핵심 목적과 취지가 명확히 드러났으며, 도출된 결과물은 현업에 바로 활용할 수 있을 만큼 높은 완성도를 보여주었는가?',
+    en: 'Was the core objective of the project clearly demonstrated, and did the final output show high quality for practical application?' },
+  { kr: '발표 자료의 구성이 논리적이어서 청중이 이해하기 쉬웠으며, 질문에 정확하고 확신 있는 태도로 답변하였는가?',
+    en: 'Was the structure of the presentation logical and easy to understand, and did the presenter respond to questions accurately and confidently?' },
+  { kr: '이전보다 과제가 얼마나 더 발전했는지 느껴지며, 주변의 피드백을 적극적으로 반영하여 완성도를 높인 흔적이 보이는가?',
+    en: 'Is there clear evidence that the presenter actively incorporated feedback to improve the project compared to previous stages?' },
+  { kr: '기존의 일하는 방식에 머무르지 않고, 문제를 해결하거나 높은 목표를 달성하기 위해 창의적이고 차별화된 시도를 하였는가?',
+    en: 'Did the presenter make creative and distinctive attempts to solve problems or achieve high goals, rather than staying confined to conventional methods?' },
+  { kr: '발표 내용 전반에서 과제를 해결하기 위해 깊이 고민한 흔적이 보이며, 발표자의 직무 역량이 한 단계 성장했음이 느껴지는가?',
+    en: "Is there clear evidence of deep contemplation, and does it feel that the presenter's professional competency has grown?" }
+];
+
+let STATE = {
+  user: null,          // {id, name, role, group}
+  selectedId: null,    // 현재 선택된 평가 대상 사번
+  roster: [],
+  formDraft: {}
+};
+
+/* ---------- API 헬퍼 ---------- */
+async function api(action, payload = {}) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // preflight 회피
+    body: JSON.stringify({ action, ...payload })
+  });
+  return res.json();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- 라우팅 ---------- */
+function render() {
+  const app = document.getElementById('app');
+  if (!STATE.user) {
+    app.innerHTML = loginView();
+    bindLoginEvents();
+    return;
+  }
+  app.innerHTML = shellView();
+  bindShellEvents();
+  loadRoster();
+}
+
+/* ================= 로그인 화면 ================= */
+function loginView() {
+  return `
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="login-badge">EVAL</div>
+        <h1>과제발표 평가 시스템</h1>
+        <p>대웅바이오 글로벌우수인재 4기<br>Offline Assignment Presentation Evaluation</p>
+        <div class="field">
+          <label>사번 · Employee Number</label>
+          <input id="loginId" type="text" inputmode="numeric" placeholder="사번을 입력하세요" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>비밀번호 · Password</label>
+          <input id="loginPw" type="password" placeholder="사번을 한 번 더 입력하세요" autocomplete="off" />
+        </div>
+        <button class="btn btn-primary login-btn" id="loginBtn">평가 시스템 입장</button>
+        <div class="login-error" id="loginError">사번 또는 비밀번호가 올바르지 않습니다.</div>
+        <div class="login-hint">비밀번호 칸에도 본인 사번을 동일하게 입력해 주세요.</div>
+      </div>
+    </div>
+  `;
+}
+
+function bindLoginEvents() {
+  const btn = document.getElementById('loginBtn');
+  const idInput = document.getElementById('loginId');
+  const pwInput = document.getElementById('loginPw');
+  const err = document.getElementById('loginError');
+
+  async function doLogin() {
+    const id = idInput.value.trim();
+    const pw = pwInput.value.trim();
+    if (!id || !pw) return;
+    btn.disabled = true; btn.textContent = '확인 중...';
+    try {
+      const res = await api('login', { id, pw });
+      if (res.success) {
+        STATE.user = { id: res.id, name: res.name, role: res.role, group: res.group };
+        render();
+      } else {
+        err.textContent = res.message || '사번 또는 비밀번호가 올바르지 않습니다.';
+        err.style.display = 'block';
+      }
+    } catch (e) {
+      err.textContent = '연결에 실패했습니다. 잠시 후 다시 시도해주세요.';
+      err.style.display = 'block';
+    } finally {
+      btn.disabled = false; btn.textContent = '평가 시스템 입장';
+    }
+  }
+
+  btn.addEventListener('click', doLogin);
+  [idInput, pwInput].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
+}
+
+/* ================= 로그인 후 셸 ================= */
+function roleLabel(role) {
+  return { '팀장': '1차 평가 · 팀장', '위원': '2차 평가 · 위원', '인턴': '피어평가', '관리자': '관리자' }[role] || role;
+}
+
+function shellView() {
+  const isAdmin = STATE.user.role === '관리자';
+  return `
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-logo">EV</div>
+        <div>
+          <div class="topbar-title">글로벌우수인재 4기 과제발표 평가</div>
+          <div class="topbar-sub">${roleLabel(STATE.user.role)}</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="whoami"><b>${STATE.user.name}</b>님</span>
+        <button class="btn btn-ghost" id="logoutBtn">로그아웃</button>
+      </div>
+    </div>
+    <div class="layout">
+      ${isAdmin ? '' : `<div class="sidebar" id="sidebar"><div class="sidebar-title">평가 대상</div><div id="rosterList"></div></div>`}
+      <div class="main"><div class="main-inner" id="mainContent">
+        <div class="empty-state"><div class="icon">📋</div><div>불러오는 중...</div></div>
+      </div></div>
+    </div>
+  `;
+}
+
+function bindShellEvents() {
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    STATE.user = null; STATE.selectedId = null; STATE.roster = [];
+    render();
+  });
+}
+
+/* ---------- 명단 로딩 (역할별 분기) ---------- */
+async function loadRoster() {
+  const role = STATE.user.role;
+  if (role === '팀장') {
+    const res = await api('getTeamMembers', { teamLeaderId: STATE.user.id });
+    STATE.roster = res.members || [];
+    renderRoster('팀원이 없습니다');
+  } else if (role === '위원') {
+    const res = await api('getAllInterns');
+    STATE.roster = (res.interns || []).map(it => ({ id: it.id, name: it.name, team: it.team, status: '' }));
+    renderRoster('대상자가 없습니다');
+  } else if (role === '인턴') {
+    const res = await api('getPeerTargets', { internId: STATE.user.id });
+    STATE.roster = res.targets || [];
+    renderRoster(`${res.group || ''} 동료가 없습니다`);
+  } else if (role === '관리자') {
+    renderAdminDashboard();
+  }
+}
+
+function renderRoster(emptyMsg) {
+  const list = document.getElementById('rosterList');
+  if (!list) return;
+  if (STATE.roster.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📭</div><div>${emptyMsg}</div></div>`;
+    return;
+  }
+  list.innerHTML = STATE.roster.map(m => `
+    <div class="roster-item ${STATE.selectedId === m.id ? 'active' : ''}" data-id="${m.id}">
+      <div>
+        <div class="roster-name">${m.name}</div>
+        <div class="roster-team">${m.team || ''}</div>
+      </div>
+      ${m.status ? `<span class="pill ${m.status === '완료' ? 'pill-done' : 'pill-pending'}">${m.status}</span>` : ''}
+    </div>
+  `).join('');
+  list.querySelectorAll('.roster-item').forEach(el => {
+    el.addEventListener('click', () => {
+      STATE.selectedId = el.dataset.id;
+      renderRoster(emptyMsg);
+      openForm(STATE.selectedId);
+    });
+  });
+}
+
+function currentTarget() {
+  return STATE.roster.find(m => m.id === STATE.selectedId);
+}
+
+async function openForm(id) {
+  const target = currentTarget();
+  const role = STATE.user.role;
+  const main = document.getElementById('mainContent');
+  main.innerHTML = `<div class="empty-state"><div class="icon">⏳</div><div>불러오는 중...</div></div>`;
+
+  if (role === '팀장') {
+    const existing = await api('getFirstRoundResult', { internId: id });
+    renderFirstRoundForm(target, existing.exists ? existing : null);
+  } else if (role === '위원') {
+    const [firstRound, existing] = await Promise.all([
+      api('getFirstRoundResult', { internId: id }),
+      api('getSecondRoundExisting', { committeeId: STATE.user.id, internId: id })
+    ]);
+    renderSecondRoundForm(target, firstRound.exists ? firstRound : null, existing.exists ? existing : null);
+  } else if (role === '인턴') {
+    const existing = await api('getPeerExisting', { evaluatorId: STATE.user.id, targetId: id });
+    renderPeerForm(target, existing.exists ? existing : null);
+  }
+}
+
+/* ================= 1차 팀장 평가 폼 ================= */
+function renderFirstRoundForm(target, existing) {
+  const draft = {
+    studyGrade: existing?.studyGrade || '', studyComment: existing?.studyComment || '',
+    commGrade: existing?.commGrade || '', commComment: existing?.commComment || '',
+    execGrade: existing?.execGrade || '', execComment: existing?.execComment || '',
+    overallGrade: existing?.overallGrade || '', overallComment: existing?.overallComment || '',
+    finalDecision: existing?.finalDecision || ''
+  };
+  STATE.formDraft = draft;
+
+  const section = (key, num, title) => `
+    <div class="card">
+      <h3><span class="num">${num}</span>${title}</h3>
+      <div class="grade-row" data-field="${key}Grade">
+        ${GRADES.map(g => `<button type="button" class="grade-btn ${draft[key+'Grade']===g?'selected':''}" data-grade="${g}">${g}</button>`).join('')}
+      </div>
+      <textarea data-field="${key}Comment" placeholder="구체적인 코멘트를 남겨주세요">${draft[key+'Comment']}</textarea>
+    </div>
+  `;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="target-header">
+      <div><h2>${target.name}</h2><div class="meta">${target.team || ''} · 1차 팀장평가</div></div>
+    </div>
+    ${section('study', 1, '학습')}
+    ${section('comm', 2, '소통·협력')}
+    ${section('exec', 3, '실행')}
+    ${section('overall', 4, '종합의견')}
+    <div class="card">
+      <h3><span class="num">5</span>최종심의</h3>
+      <div class="decision-row" id="decisionRow">
+        <button type="button" class="decision-btn extend ${draft.finalDecision==='계약연장'?'selected':''}" data-decision="계약연장">계약연장</button>
+        <button type="button" class="decision-btn end ${draft.finalDecision==='계약종료'?'selected':''}" data-decision="계약종료">계약종료</button>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" id="saveBtn">저장하기</button>
+    </div>
+  `;
+
+  bindGradeButtons();
+  document.getElementById('decisionRow').querySelectorAll('.decision-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      draft.finalDecision = btn.dataset.decision;
+      document.getElementById('decisionRow').querySelectorAll('.decision-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+  bindTextareas(draft);
+
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = '저장 중...';
+    await api('saveFirstRound', {
+      internId: target.id, teamLeaderId: STATE.user.id, status: '제출완료', ...draft
+    });
+    btn.disabled = false; btn.textContent = '저장하기';
+    showToast('평가가 저장되었습니다');
+    const m = STATE.roster.find(x => x.id === target.id); if (m) m.status = '완료';
+    renderRoster('팀원이 없습니다');
+  });
+}
+
+/* ================= 2차 위원 평가 폼 ================= */
+function renderSecondRoundForm(target, firstRound, existing) {
+  const draft = { grade: existing?.grade || '', good: existing?.good || '', improve: existing?.improve || '' };
+  STATE.formDraft = draft;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="target-header">
+      <div><h2>${target.name}</h2><div class="meta">${target.team || ''} · 2차 위원평가</div></div>
+    </div>
+
+    <div class="card">
+      <h3>1차 팀장평가 결과 <span style="font-weight:400;color:var(--ink-soft);font-size:12.5px;">(참고용)</span></h3>
+      ${firstRound ? `
+        <div class="readonly-box">
+<b>팀장:</b> ${firstRound.teamLeaderName}
+<b>학습:</b> ${firstRound.studyGrade || '-'}  ${firstRound.studyComment || ''}
+<b>소통·협력:</b> ${firstRound.commGrade || '-'}  ${firstRound.commComment || ''}
+<b>실행:</b> ${firstRound.execGrade || '-'}  ${firstRound.execComment || ''}
+<b>종합의견:</b> ${firstRound.overallGrade || '-'}  ${firstRound.overallComment || ''}
+<b>최종심의:</b> ${firstRound.finalDecision || '-'}</div>
+      ` : `<div class="readonly-box">아직 1차 팀장평가가 등록되지 않았습니다.</div>`}
+    </div>
+
+    <div class="card">
+      <h3><span class="num">1</span>과제등급</h3>
+      <div class="grade-row" id="gradeRow">
+        ${GRADES.map(g => `<button type="button" class="grade-btn ${draft.grade===g?'selected':''}" data-grade="${g}">${g}</button>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="num">2</span>잘한점</h3>
+      <textarea data-field="good" placeholder="발표에서 잘한 점을 남겨주세요">${draft.good}</textarea>
+    </div>
+    <div class="card">
+      <h3><span class="num">3</span>보완할점</h3>
+      <textarea data-field="improve" placeholder="보완이 필요한 점을 남겨주세요">${draft.improve}</textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" id="saveBtn">저장하기</button>
+    </div>
+  `;
+
+  document.getElementById('gradeRow').querySelectorAll('.grade-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      draft.grade = btn.dataset.grade;
+      document.getElementById('gradeRow').querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+  bindTextareas(draft);
+
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = '저장 중...';
+    await api('saveSecondRound', { internId: target.id, committeeId: STATE.user.id, ...draft });
+    btn.disabled = false; btn.textContent = '저장하기';
+    showToast('평가가 저장되었습니다');
+  });
+}
+
+/* ================= 인턴 피어평가 폼 ================= */
+function renderPeerForm(target, existing) {
+  const scores = existing?.scores?.map(Number) || [0, 0, 0, 0, 0];
+  const draft = { scores, good: existing?.good || '', improve: existing?.improve || '' };
+  STATE.formDraft = draft;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="target-header">
+      <div><h2>${target.name}</h2><div class="meta">${target.team || ''} · 피어평가</div></div>
+    </div>
+    <div class="card">
+      <h3>평가 문항 <span style="font-weight:400;color:var(--ink-soft);font-size:12.5px;">(각 1~10점)</span></h3>
+      <div class="score-grid" id="scoreGrid">
+        ${PEER_QUESTIONS.map((q, i) => `
+          <div class="score-item">
+            <div class="score-q">${i+1}. ${q.kr}</div>
+            <div class="score-q-en">${q.en}</div>
+            <div class="score-scale" data-q="${i}">
+              ${[1,2,3,4,5,6,7,8,9,10].map(n => `<button type="button" class="score-dot ${scores[i]===n?'selected':''}" data-val="${n}">${n}</button>`).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h3>잘한점</h3>
+      <textarea data-field="good" placeholder="발표에서 잘한 점을 남겨주세요">${draft.good}</textarea>
+    </div>
+    <div class="card">
+      <h3>개선점</h3>
+      <textarea data-field="improve" placeholder="개선이 필요한 점을 남겨주세요">${draft.improve}</textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" id="saveBtn">저장하기</button>
+    </div>
+  `;
+
+  document.querySelectorAll('#scoreGrid .score-scale').forEach(row => {
+    const qIdx = Number(row.dataset.q);
+    row.querySelectorAll('.score-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        draft.scores[qIdx] = Number(dot.dataset.val);
+        row.querySelectorAll('.score-dot').forEach(d => d.classList.remove('selected'));
+        dot.classList.add('selected');
+      });
+    });
+  });
+  bindTextareas(draft);
+
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    if (draft.scores.some(s => !s)) { showToast('모든 문항에 점수를 매겨주세요'); return; }
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = '저장 중...';
+    const res = await api('savePeerEval', {
+      evaluatorId: STATE.user.id, targetId: target.id, group: STATE.user.group, ...draft
+    });
+    btn.disabled = false; btn.textContent = '저장하기';
+    showToast(`저장되었습니다 (등급: ${res.grade || '-'})`);
+    const m = STATE.roster.find(x => x.id === target.id); if (m) m.status = '완료';
+    renderRoster('동료가 없습니다');
+  });
+}
+
+/* ---------- 공통 바인딩 ---------- */
+function bindGradeButtons() {
+  document.querySelectorAll('.grade-row').forEach(row => {
+    const field = row.dataset.field;
+    row.querySelectorAll('.grade-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        STATE.formDraft[field] = btn.dataset.grade;
+        row.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+  });
+}
+function bindTextareas(draft) {
+  document.querySelectorAll('textarea[data-field]').forEach(ta => {
+    ta.addEventListener('input', () => { draft[ta.dataset.field] = ta.value; });
+  });
+}
+
+/* ================= 관리자 대시보드 ================= */
+async function renderAdminDashboard() {
+  const main = document.getElementById('mainContent');
+  const progress = await api('getProgress');
+
+  const bar = (done, total) => `
+    <div class="progress-bar"><div class="progress-bar-fill" style="width:${total ? (done/total*100) : 0}%"></div></div>
+  `;
+
+  main.innerHTML = `
+    <div class="target-header"><div><h2>진행 현황</h2><div class="meta">실시간 제출 현황</div></div></div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">1차 · 팀장평가</div>
+        <div class="value">${progress.round1.done}<small> / ${progress.round1.total}</small></div>
+        ${bar(progress.round1.done, progress.round1.total)}
+      </div>
+      <div class="stat-card">
+        <div class="label">2차 · 위원평가</div>
+        <div class="value">${progress.round2.done}<small> / ${progress.round2.total}</small></div>
+        ${bar(progress.round2.done, progress.round2.total)}
+      </div>
+      <div class="stat-card">
+        <div class="label">피어평가</div>
+        <div class="value">${progress.peer.done}<small> / ${progress.peer.total}</small></div>
+        ${bar(progress.peer.done, progress.peer.total)}
+      </div>
+    </div>
+    <div class="card">
+      <h3>전체 결과 내보내기</h3>
+      <p style="font-size:13px;color:var(--ink-soft);margin:0 0 14px;">
+        인턴명단·1차·2차·피어평가 원본 데이터를 JSON으로 내려받습니다. Google Sheets에서도 실시간으로 확인 가능합니다.
+      </p>
+      <button class="btn btn-ghost" id="exportBtn">JSON으로 내보내기</button>
+    </div>
+  `;
+
+  document.getElementById('exportBtn').addEventListener('click', async () => {
+    const data = await api('getAllResults');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `평가결과_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  });
+}
+
+render();
+</script>
+</body>
+</html>
