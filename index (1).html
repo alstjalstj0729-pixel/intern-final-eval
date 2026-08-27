@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>글로벌우수인재 4기 과제발표 평가</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" as="style" crossorigin
   href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
@@ -56,17 +59,66 @@
 
   /* ---------- 로그인 ---------- */
   .login-wrap{
-    flex:1; display:flex; align-items:center; justify-content:center; padding:24px;
+    flex:1; display:flex; min-height:100vh;
+  }
+  .login-brand{
+    flex:1.1; position:relative; background:#221A12; color:#F5EFE4;
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:56px 56px 44px; overflow:hidden;
+  }
+  .login-brand::before{
+    content:''; position:absolute; top:-120px; right:-160px; width:420px; height:420px;
+    border-radius:50%; background:radial-gradient(circle, rgba(232,99,26,0.35) 0%, rgba(232,99,26,0) 70%);
+  }
+  .login-brand::after{
+    content:''; position:absolute; bottom:-180px; left:-140px; width:380px; height:380px;
+    border-radius:50%; background:radial-gradient(circle, rgba(232,99,26,0.16) 0%, rgba(232,99,26,0) 70%);
+  }
+  .brand-eyebrow{
+    font-size:12px; font-weight:700; letter-spacing:0.16em; color:#E8631A;
+    text-transform:uppercase; position:relative; z-index:1;
+  }
+  .brand-headline{
+    font-family:'Noto Serif KR', serif; font-weight:700; font-size:44px; line-height:1.28;
+    margin:18px 0 0; letter-spacing:-0.01em; position:relative; z-index:1;
+  }
+  .brand-headline em{ font-style:normal; color:#E8631A; }
+  .brand-sub{
+    margin-top:16px; font-size:14.5px; color:#C9BFAE; line-height:1.7; max-width:360px;
+    position:relative; z-index:1;
+  }
+  .brand-schedule{
+    position:relative; z-index:1; margin-top:40px; display:flex; flex-direction:column; gap:0;
+  }
+  .brand-schedule-row{
+    display:flex; align-items:baseline; gap:16px; padding:14px 0;
+    border-top:1px solid rgba(245,239,228,0.14);
+  }
+  .brand-schedule-row:last-child{ border-bottom:1px solid rgba(245,239,228,0.14); }
+  .brand-schedule-tag{
+    font-size:12px; font-weight:700; color:#E8631A; width:52px; flex-shrink:0;
+  }
+  .brand-schedule-time{ font-size:13px; color:#F5EFE4; font-weight:600; width:56px; flex-shrink:0; }
+  .brand-schedule-desc{ font-size:13px; color:#C9BFAE; }
+  .brand-grades{
+    position:relative; z-index:1; display:flex; align-items:center; gap:8px; margin-top:36px;
+  }
+  .brand-grades-label{ font-size:11.5px; color:#8A8070; margin-right:4px; }
+  .brand-grade-chip{
+    width:32px; height:32px; border-radius:8px; border:1px solid rgba(245,239,228,0.22);
+    display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:700; color:#C9BFAE;
+  }
+  .brand-footer{
+    position:relative; z-index:1; font-size:11.5px; color:#7A705F; margin-top:44px;
+  }
+
+  .login-formside{
+    flex:1; display:flex; align-items:center; justify-content:center; padding:32px; background:var(--bg);
   }
   .login-card{
     width:100%; max-width:380px; background:var(--surface);
-    border-radius:20px; padding:40px 32px; box-shadow:var(--shadow);
+    border-radius:20px; padding:40px 36px; box-shadow:var(--shadow);
     border:1px solid var(--line);
-  }
-  .login-badge{
-    width:44px; height:44px; border-radius:12px; background:var(--accent);
-    color:#fff; display:flex; align-items:center; justify-content:center;
-    font-weight:800; font-size:15px; margin-bottom:20px;
   }
   .login-card h1{ font-size:20px; margin:0 0 4px; letter-spacing:-0.02em; }
   .login-card p{ font-size:13px; color:var(--ink-soft); margin:0 0 28px; line-height:1.5; }
@@ -83,6 +135,14 @@
     border-radius:8px; font-size:13px; display:none;
   }
   .login-hint{ margin-top:22px; font-size:11.5px; color:#A79E8F; line-height:1.6; }
+
+  @media (max-width: 880px){
+    .login-wrap{ flex-direction:column; }
+    .login-brand{ padding:36px 24px; flex:none; }
+    .brand-headline{ font-size:30px; }
+    .brand-schedule{ margin-top:26px; }
+    .login-formside{ flex:none; padding:24px; }
+  }
 
   /* ---------- 헤더 / 레이아웃 ---------- */
   .topbar{
@@ -282,21 +342,45 @@ function render() {
 function loginView() {
   return `
     <div class="login-wrap">
-      <div class="login-card">
-        <div class="login-badge">EVAL</div>
-        <h1>과제발표 평가 시스템</h1>
-        <p>대웅바이오 글로벌우수인재 4기<br>Offline Assignment Presentation Evaluation</p>
-        <div class="field">
-          <label>사번 · Employee Number</label>
-          <input id="loginId" type="text" inputmode="numeric" placeholder="사번을 입력하세요" autocomplete="off" />
+      <div class="login-brand">
+        <div>
+          <div class="brand-eyebrow">Daewoong Bio · Offline Evaluation</div>
+          <h1 class="brand-headline">글로벌 우수인재 4기<br><em>과제발표 평가</em></h1>
+          <p class="brand-sub">1차 팀장평가부터 2차 위원평가, 동료 피어평가까지<br>한 화면에서 진행합니다.</p>
+          <div class="brand-schedule">
+            <div class="brand-schedule-row">
+              <div class="brand-schedule-tag">1그룹</div>
+              <div class="brand-schedule-time">08:30</div>
+              <div class="brand-schedule-desc">안성·원료센터 8명</div>
+            </div>
+            <div class="brand-schedule-row">
+              <div class="brand-schedule-tag">2그룹</div>
+              <div class="brand-schedule-time">10:45</div>
+              <div class="brand-schedule-desc">바이오·세파센터 7명</div>
+            </div>
+          </div>
         </div>
-        <div class="field">
-          <label>비밀번호 · Password</label>
-          <input id="loginPw" type="password" placeholder="사번을 한 번 더 입력하세요" autocomplete="off" />
+        <div>
+          <div class="brand-footer">9.21 Mon · 원료센터 관리동 1층 시청각실</div>
         </div>
-        <button class="btn btn-primary login-btn" id="loginBtn">평가 시스템 입장</button>
-        <div class="login-error" id="loginError">사번 또는 비밀번호가 올바르지 않습니다.</div>
-        <div class="login-hint">비밀번호 칸에도 본인 사번을 동일하게 입력해 주세요.</div>
+      </div>
+
+      <div class="login-formside">
+        <div class="login-card">
+          <h1>평가 시스템 로그인</h1>
+          <p>사번과 비밀번호를 입력하여 접속하세요.</p>
+          <div class="field">
+            <label>사번 · Employee Number</label>
+            <input id="loginId" type="text" inputmode="numeric" placeholder="사번을 입력하세요" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>비밀번호 · Password</label>
+            <input id="loginPw" type="password" placeholder="사번을 한 번 더 입력하세요" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary login-btn" id="loginBtn">평가 시스템 입장</button>
+          <div class="login-error" id="loginError">사번 또는 비밀번호가 올바르지 않습니다.</div>
+          <div class="login-hint">비밀번호 칸에도 본인 사번을 동일하게 입력해 주세요.</div>
+        </div>
       </div>
     </div>
   `;
@@ -430,10 +514,9 @@ async function openForm(id) {
     const existing = await api('getFirstRoundResult', { internId: id });
     renderFirstRoundForm(target, existing.exists ? existing : null);
   } else if (role === '위원') {
-    const [firstRound, existing] = await Promise.all([
-      api('getFirstRoundResult', { internId: id }),
-      api('getSecondRoundExisting', { committeeId: STATE.user.id, internId: id })
-    ]);
+    const ctx = await api('getSecondRoundContext', { committeeId: STATE.user.id, internId: id });
+    const firstRound = ctx.firstRound;
+    const existing = ctx.secondRound;
     renderSecondRoundForm(target, firstRound.exists ? firstRound : null, existing.exists ? existing : null);
   } else if (role === '인턴') {
     const existing = await api('getPeerExisting', { evaluatorId: STATE.user.id, targetId: id });
