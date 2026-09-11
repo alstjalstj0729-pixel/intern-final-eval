@@ -1,714 +1,544 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>글로벌우수인재 4기 과제발표 평가</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" as="style" crossorigin
-  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-<style>
-  :root{
-    --bg: #FAF7F2;
-    --surface: #FFFFFF;
-    --ink: #23201B;
-    --ink-soft: #6B6459;
-    --line: #E8E2D6;
-    --accent: #E8631A;
-    --accent-soft: #FCE7D9;
-    --accent-deep: #B94E13;
-    --good: #2E7D4F;
-    --good-soft: #E4F3EA;
-    --radius: 14px;
-    --shadow: 0 2px 10px rgba(35,32,27,0.05), 0 1px 2px rgba(35,32,27,0.06);
-  }
-  *{ box-sizing:border-box; }
-  html,body{ height:100%; }
-  body{
-    margin:0;
-    font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-    background:var(--bg);
-    color:var(--ink);
-    -webkit-font-smoothing:antialiased;
-  }
-  #app{ min-height:100vh; display:flex; flex-direction:column; }
+/**
+ * 대웅바이오 글로벌우수인재 4기 과제발표 평가 시스템 - 백엔드 (Google Apps Script)
+ *
+ * 시트 구성:
+ *  - 인턴명단 / 평가자명단 / 1차_팀장평가 / 2차_위원평가 / 피어평가 / 설정
+ *
+ * 배포: 확장프로그램 > Apps Script > 배포 > 웹 앱으로 배포
+ *   - 실행 계정: 나
+ *   - 액세스 권한: 전체(익명 사용자 포함)
+ *  배포 후 나온 웹앱 URL을 프론트엔드(GitHub Pages)의 API_URL로 사용
+ */
 
-  /* ---------- 공통 ---------- */
-  button{ font-family:inherit; cursor:pointer; border:none; }
-  input, select, textarea{ font-family:inherit; }
-  .btn{
-    padding:11px 20px; border-radius:10px; font-size:14px; font-weight:600;
-    transition:transform .08s ease, opacity .15s ease;
-  }
-  .btn:active{ transform:scale(0.97); }
-  .btn-primary{ background:var(--accent); color:#fff; }
-  .btn-primary:hover{ background:var(--accent-deep); }
-  .btn-ghost{ background:transparent; color:var(--ink-soft); border:1px solid var(--line); }
-  .btn-ghost:hover{ background:#F2EDE3; }
-  .btn:disabled{ opacity:.45; cursor:not-allowed; }
-
-  .pill{
-    display:inline-flex; align-items:center; gap:6px;
-    padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600;
-  }
-  .pill-done{ background:var(--good-soft); color:var(--good); }
-  .pill-pending{ background:#F2EDE3; color:var(--ink-soft); }
-
-  /* ---------- 로그인 ---------- */
-  .login-wrap{
-    flex:1; display:flex; align-items:center; justify-content:center; padding:24px;
-  }
-  .login-card{
-    width:100%; max-width:400px; background:var(--surface);
-    border-radius:20px; padding:40px 36px; box-shadow:var(--shadow);
-    border:1px solid var(--line);
-    position:relative; z-index:1;
-  }
-  .login-badge{
-    width:46px; height:46px; border-radius:50%; background:var(--accent);
-    display:flex; align-items:center; justify-content:center; font-size:22px;
-    margin-bottom:14px; box-shadow:0 4px 10px rgba(232,99,26,0.25);
-  }
-  .login-eyebrow{
-    font-size:12.5px; font-weight:700; letter-spacing:0.08em; color:var(--accent-deep);
-    text-transform:uppercase; margin-bottom:16px;
-  }
-  .login-card h1{ font-size:22px; margin:0 0 8px; letter-spacing:-0.02em; }
-  .login-card-body{ padding:0; }
-  .login-card-body p{ font-size:13px; color:var(--ink-soft); margin:0 0 26px; line-height:1.5; }
-  .field{ margin-bottom:14px; }
-  .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; }
-  .field input{
-    width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid var(--line);
-    font-size:15px; background:#FDFCFA; letter-spacing:0.02em;
-  }
-  .field input:focus{ outline:none; border-color:var(--accent); background:#fff; }
-  .login-btn{ width:100%; margin-top:8px; padding:13px; font-size:15px; }
-  .login-error{
-    margin-top:14px; padding:10px 12px; background:#FDEDED; color:#B3261E;
-    border-radius:8px; font-size:13px; display:none;
-  }
-  .login-hint{ margin-top:20px; font-size:11.5px; color:#A79E8F; line-height:1.6; }
-
-  @media (max-width: 480px){
-    .login-card{ padding:32px 24px; }
-  }
-
-  /* ---------- 헤더 / 레이아웃 ---------- */
-  .topbar{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:14px 24px; background:var(--surface); border-bottom:1px solid var(--line);
-    position:sticky; top:0; z-index:10;
-  }
-  .topbar-left{ display:flex; align-items:center; gap:10px; }
-  .topbar-logo{
-    width:30px; height:30px; border-radius:8px; background:var(--accent);
-    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12px;
-  }
-  .topbar-title{ font-size:14px; font-weight:700; }
-  .topbar-sub{ font-size:11.5px; color:var(--ink-soft); }
-  .topbar-right{ display:flex; align-items:center; gap:12px; }
-  .whoami{ font-size:13px; color:var(--ink-soft); }
-  .whoami b{ color:var(--ink); }
-
-  .layout{ flex:1; display:flex; min-height:0; }
-  .sidebar{
-    width:280px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--line);
-    overflow-y:auto; padding:16px 12px;
-  }
-  .sidebar-title{
-    font-size:11px; font-weight:700; color:var(--ink-soft); text-transform:uppercase;
-    letter-spacing:0.06em; padding:8px 10px 10px;
-  }
-  .roster-item{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:11px 12px; border-radius:10px; cursor:pointer; margin-bottom:2px;
-    font-size:14px;
-  }
-  .roster-item:hover{ background:#F5F0E7; }
-  .roster-item.active{ background:var(--accent-soft); }
-  .roster-item.active .roster-name{ color:var(--accent-deep); font-weight:700; }
-  .roster-name{ font-weight:500; }
-  .roster-team{ font-size:11.5px; color:var(--ink-soft); }
-
-  .main{ flex:1; overflow-y:auto; padding:28px 32px; }
-  .main-inner{ max-width:760px; margin:0 auto; }
-
-  .empty-state{
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    height:100%; text-align:center; color:var(--ink-soft); padding-top:80px;
-  }
-  .empty-state .icon{ font-size:36px; margin-bottom:12px; }
-
-  /* ---------- 평가 폼 ---------- */
-  .target-header{
-    display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;
-  }
-  .target-header h2{ font-size:21px; margin:0 0 2px; }
-  .target-header .meta{ font-size:13px; color:var(--ink-soft); }
-
-  .card{
-    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    padding:22px; margin-bottom:16px;
-  }
-  .card h3{ font-size:14.5px; margin:0 0 14px; display:flex; align-items:center; gap:8px; }
-  .card h3 .num{
-    width:22px; height:22px; border-radius:6px; background:var(--accent-soft); color:var(--accent-deep);
-    display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;
-  }
-
-  .grade-row{ display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
-  .grade-btn{
-    padding:9px 16px; border-radius:9px; border:1.5px solid var(--line); background:#FDFCFA;
-    font-size:13.5px; font-weight:600; color:var(--ink-soft);
-  }
-  .grade-btn.selected{ background:var(--accent); border-color:var(--accent); color:#fff; }
-
-  textarea{
-    width:100%; min-height:76px; padding:12px 14px; border-radius:10px; border:1.5px solid var(--line);
-    font-size:14px; resize:vertical; background:#FDFCFA; line-height:1.5;
-  }
-  textarea:focus{ outline:none; border-color:var(--accent); background:#fff; }
-
-  .readonly-box{
-    background:#F7F4EE; border-radius:10px; padding:14px 16px; font-size:13.5px; line-height:1.6;
-    color:var(--ink-soft); white-space:pre-wrap;
-  }
-  .readonly-box b{ color:var(--ink); }
-
-  .score-grid{ display:grid; gap:14px; }
-  .score-item{ padding-bottom:14px; border-bottom:1px solid var(--line); }
-  .score-item:last-child{ border-bottom:none; padding-bottom:0; }
-  .score-q{ font-size:13.5px; line-height:1.5; margin-bottom:2px; }
-  .score-q-en{ font-size:12px; color:var(--ink-soft); margin-bottom:10px; }
-  .score-scale{ display:flex; gap:5px; }
-  .score-dot{
-    flex:1; height:34px; border-radius:8px; border:1.5px solid var(--line); background:#FDFCFA;
-    display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:600; color:var(--ink-soft);
-  }
-  .score-dot.selected{ background:var(--accent); border-color:var(--accent); color:#fff; }
-
-  .decision-row{ display:flex; gap:8px; }
-  .decision-btn{
-    flex:1; padding:14px; border-radius:10px; border:1.5px solid var(--line); background:#FDFCFA;
-    font-size:14px; font-weight:600; color:var(--ink-soft); text-align:center;
-  }
-  .decision-btn.selected.extend{ background:var(--good-soft); border-color:var(--good); color:var(--good); }
-  .decision-btn.selected.end{ background:#FDEDED; border-color:#B3261E; color:#B3261E; }
-
-  .form-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
-  .save-toast{
-    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
-    background:var(--ink); color:#fff; padding:12px 22px; border-radius:10px; font-size:13.5px;
-    opacity:0; transition:all .25s ease; pointer-events:none; z-index:100;
-  }
-  .save-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
-
-  /* ---------- 관리자 대시보드 ---------- */
-  .stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
-  .stat-card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
-  .stat-card .label{ font-size:12.5px; color:var(--ink-soft); font-weight:600; margin-bottom:8px; }
-  .stat-card .value{ font-size:28px; font-weight:800; letter-spacing:-0.02em; }
-  .stat-card .value small{ font-size:15px; font-weight:600; color:var(--ink-soft); }
-  .progress-bar{ height:6px; background:#F2EDE3; border-radius:99px; margin-top:12px; overflow:hidden; }
-  .progress-bar-fill{ height:100%; background:var(--accent); border-radius:99px; transition:width .4s ease; }
-
-  table{ width:100%; border-collapse:collapse; font-size:13px; }
-  th, td{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
-  th{ color:var(--ink-soft); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:0.03em; }
-
-  @media (max-width: 860px){
-    .sidebar{ width:100%; position:fixed; inset:0; top:57px; z-index:20; transform:translateX(-100%); transition:transform .2s ease; }
-    .sidebar.open{ transform:translateX(0); }
-    .layout{ position:relative; }
-    .main{ padding:20px 16px; }
-    .stat-grid{ grid-template-columns:1fr; }
-  }
-</style>
-</head>
-<body>
-<div id="app"></div>
-<div class="save-toast" id="toast">저장되었습니다</div>
-
-<script>
-/* =========================================================
- * 설정 — Apps Script 배포 후 이 URL을 실제 웹앱 URL로 교체하세요
- * ========================================================= */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxOTbYoD5GJWL3MzFL5iZYglNl3zaMHPpKUULCbu8R62fV9dvUL9jMwQI0JdzA2F-yB/exec';
+// ===================== 설정 =====================
+const SHEET_NAMES = {
+  INTERNS: '인턴명단',
+  EVALUATORS: '평가자명단',
+  ROUND1: '1차_팀장평가',
+  ROUND2: '2차_위원평가',
+  PEER: '피어평가',
+  CONFIG: '설정'
+};
 
 const GRADES = ['A', 'B+', 'B', 'C+', 'C'];
 
-const PEER_QUESTIONS = [
-  { kr: '발표 내용에서 과제의 핵심 목적과 취지가 명확히 드러났으며, 도출된 결과물은 현업에 바로 활용할 수 있을 만큼 높은 완성도를 보여주었는가?',
-    en: 'Was the core objective of the project clearly demonstrated, and did the final output show high quality for practical application?' },
-  { kr: '발표 자료의 구성이 논리적이어서 청중이 이해하기 쉬웠으며, 질문에 정확하고 확신 있는 태도로 답변하였는가?',
-    en: 'Was the structure of the presentation logical and easy to understand, and did the presenter respond to questions accurately and confidently?' },
-  { kr: '이전보다 과제가 얼마나 더 발전했는지 느껴지며, 주변의 피드백을 적극적으로 반영하여 완성도를 높인 흔적이 보이는가?',
-    en: 'Is there clear evidence that the presenter actively incorporated feedback to improve the project compared to previous stages?' },
-  { kr: '기존의 일하는 방식에 머무르지 않고, 문제를 해결하거나 높은 목표를 달성하기 위해 창의적이고 차별화된 시도를 하였는가?',
-    en: 'Did the presenter make creative and distinctive attempts to solve problems or achieve high goals, rather than staying confined to conventional methods?' },
-  { kr: '발표 내용 전반에서 과제를 해결하기 위해 깊이 고민한 흔적이 보이며, 발표자의 직무 역량이 한 단계 성장했음이 느껴지는가?',
-    en: "Is there clear evidence of deep contemplation, and does it feel that the presenter's professional competency has grown?" }
-];
+// ===================== 초기 시트 세팅 (최초 1회만 실행) =====================
+function setupSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-let STATE = {
-  user: null,          // {id, name, role, group}
-  selectedId: null,    // 현재 선택된 평가 대상 사번
-  roster: [],
-  formDraft: {}
-};
+  // 인턴명단
+  const internSheet = getOrCreateSheet_(ss, SHEET_NAMES.INTERNS);
+  internSheet.clear();
+  internSheet.appendRow(['사번', '이름', '센터', '팀', '팀장사번', '그룹']);
+  const internData = [
+    ['2501012', '그리셀(GRISEL)', '바이오센터', '바이오QA팀', '3240505', '2그룹'],
+    ['2501013', '미셸(MICHELLE)', '바이오센터', '바이오QA팀', '3240505', '2그룹'],
+    ['2501010', '엔젤(ANGEL)', '바이오센터', '바이오QC팀', '3091001', '2그룹'],
+    ['2501011', '이바나(IVANA)', '바이오센터', '바이오QC팀', '3091001', '2그룹'],
+    ['2501018', '미리(MILI)', '바이오센터', 'MSAT팀', '3241105', '2그룹'],
+    ['2501016', '아그라(AGRA)', '바이오센터', '바이오제품팀', '3210101', '2그룹'],
+    ['2501014', '데비타(DEVITA)', '세파센터', '세파QA팀', '3250301', '2그룹'],
+    ['2501015', '케이(KEI)', '안성센터', '안성QA팀', '3200406', '1그룹'],
+    ['2501007', '아르미라(ALMIRA)', '원료센터', '원료QC팀', '3070702', '1그룹'],
+    ['2501008', '아디티야(ADITYA)', '원료센터', '원료QC팀', '3070702', '1그룹'],
+    ['2501009', '라흐미(RACHMI)', '원료센터', '원료QC팀', '3070702', '1그룹'],
+    ['2501019', '누르리에파(NOORLIEFA)', '원료센터', '원료생산1팀', '3080306', '1그룹'],
+    ['2501020', '라이한(RAIHAN)', '원료센터', '원료생산1팀', '3080306', '1그룹'],
+    ['2501021', '바구스(BAGUS)', '원료센터', '원료생산1팀', '3080306', '1그룹'],
+    ['2501022', '다파(DAFFA)', '원료센터', '원료생산2팀', '3031202', '1그룹']
+  ];
+  internSheet.getRange(2, 1, internData.length, internData[0].length).setValues(internData);
 
-/* ---------- API 헬퍼 ---------- */
-async function api(action, payload = {}) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // preflight 회피
-    body: JSON.stringify({ action, ...payload })
-  });
-  return res.json();
+  // 평가자명단
+  const evalSheet = getOrCreateSheet_(ss, SHEET_NAMES.EVALUATORS);
+  evalSheet.clear();
+  evalSheet.appendRow(['사번', '이름', '역할']);
+  const evalData = [
+    ['3240505', '이우식', '팀장'],
+    ['3091001', '박상익', '팀장'],
+    ['3241105', '김상필', '팀장'],
+    ['3210101', '김진수', '팀장'],
+    ['3250301', '윤종환', '팀장'],
+    ['3200406', '손은희', '팀장'],
+    ['3070702', '김대광', '팀장'],
+    ['3080306', '이상호', '팀장'],
+    ['3031202', '강동훈', '팀장'],
+    ['3230609', '김장호', '위원'],
+    ['3230701', '이호진', '위원'],
+    ['3231001', '이상민', '위원'],
+    ['2210534', '민서', '관리자']
+  ];
+  evalSheet.getRange(2, 1, evalData.length, evalData[0].length).setValues(evalData);
+
+  // 1차_팀장평가
+  const r1Sheet = getOrCreateSheet_(ss, SHEET_NAMES.ROUND1);
+  r1Sheet.clear();
+  r1Sheet.appendRow([
+    '인턴사번', '팀장사번', '학습등급', '학습코멘트', '소통협력등급', '소통협력코멘트',
+    '실행등급', '실행코멘트', '종합의견등급', '종합의견코멘트',
+    '최종심의', '제출시각', '상태'
+  ]);
+
+  // 2차_위원평가
+  const r2Sheet = getOrCreateSheet_(ss, SHEET_NAMES.ROUND2);
+  r2Sheet.clear();
+  r2Sheet.appendRow(['인턴사번', '위원사번', '과제등급', '잘한점', '보완할점', '제출시각', '상태']);
+
+  // 피어평가
+  const peerSheet = getOrCreateSheet_(ss, SHEET_NAMES.PEER);
+  peerSheet.clear();
+  peerSheet.appendRow([
+    '평가자사번', '대상사번', '그룹',
+    '문항1', '문항2', '문항3', '문항4', '문항5',
+    '총점', '환산점수', '자동등급', '잘한점', '개선점', '제출시각'
+  ]);
+
+  // 설정
+  const configSheet = getOrCreateSheet_(ss, SHEET_NAMES.CONFIG);
+  configSheet.clear();
+  configSheet.appendRow(['키', '값']);
+  configSheet.appendRow(['1차마감일시', '']);
+  configSheet.appendRow(['2차평가일', '2026-09-21']);
+  configSheet.appendRow(['피어마감일시', '']);
+
+  SpreadsheetApp.flush();
+  Logger.log('시트 초기화 완료');
 }
 
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 1800);
+function getOrCreateSheet_(ss, name) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+  return sheet;
 }
 
-/* ---------- 라우팅 ---------- */
-function render() {
-  const app = document.getElementById('app');
-  if (!STATE.user) {
-    app.innerHTML = loginView();
-    bindLoginEvents();
-    return;
-  }
-  app.innerHTML = shellView();
-  bindShellEvents();
-  loadRoster();
+// ===================== 진입점 =====================
+function doGet(e) {
+  return handleRequest_(e);
 }
 
-/* ================= 로그인 화면 ================= */
-function loginView() {
-  return `
-    <div class="login-wrap">
-      <div class="login-card">
-        <div class="login-badge">🐻</div>
-        <div class="login-eyebrow">Daewoong · Offline Eval</div>
-        <h1>평가 시스템 로그인</h1>
-        <div class="login-card-body">
-          <p>사번과 비밀번호를 입력하여 접속하세요.<br>Enter your Employee Number and password.</p>
-          <div class="field">
-            <label>사번 · Employee Number</label>
-            <input id="loginId" type="text" inputmode="numeric" placeholder="사번을 입력하세요" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label>비밀번호 · Password</label>
-            <input id="loginPw" type="password" placeholder="비밀번호" autocomplete="off" />
-          </div>
-          <button class="btn btn-primary login-btn" id="loginBtn">평가 시스템 입장</button>
-          <div class="login-error" id="loginError">사번 또는 비밀번호가 올바르지 않습니다.</div>
-        </div>
-      </div>
-    </div>
-  `;
+function doPost(e) {
+  return handleRequest_(e);
 }
 
-function bindLoginEvents() {
-  const btn = document.getElementById('loginBtn');
-  const idInput = document.getElementById('loginId');
-  const pwInput = document.getElementById('loginPw');
-  const err = document.getElementById('loginError');
-
-  async function doLogin() {
-    const id = idInput.value.trim();
-    const pw = pwInput.value.trim();
-    if (!id || !pw) return;
-    btn.disabled = true; btn.textContent = '확인 중...';
-    try {
-      const res = await api('login', { id, pw });
-      if (res.success) {
-        STATE.user = { id: res.id, name: res.name, role: res.role, group: res.group };
-        render();
-      } else {
-        err.textContent = res.message || '사번 또는 비밀번호가 올바르지 않습니다.';
-        err.style.display = 'block';
-      }
-    } catch (e) {
-      err.textContent = '연결에 실패했습니다. 잠시 후 다시 시도해주세요.';
-      err.style.display = 'block';
-    } finally {
-      btn.disabled = false; btn.textContent = '평가 시스템 입장';
+function handleRequest_(e) {
+  try {
+    let params = {};
+    if (e.postData && e.postData.contents) {
+      params = JSON.parse(e.postData.contents);
+    } else if (e.parameter) {
+      params = e.parameter;
     }
+
+    const action = params.action;
+    let result;
+
+    switch (action) {
+      case 'login':
+        result = login_(params.id, params.pw);
+        break;
+      case 'getTeamMembers':
+        result = getTeamMembers_(params.teamLeaderId);
+        break;
+      case 'getAllInterns':
+        result = getAllInterns_();
+        break;
+      case 'getFirstRoundResult':
+        result = getFirstRoundResult_(params.internId);
+        break;
+      case 'saveFirstRound':
+        result = saveFirstRound_(params);
+        break;
+      case 'getSecondRoundExisting':
+        result = getSecondRoundExisting_(params.committeeId, params.internId);
+        break;
+      case 'getSecondRoundContext':
+        // 2차 위원 화면 전용: 1차 결과 + 본인 기존 2차 입력값을 한 번에 반환 (API 호출 절반으로 축소)
+        result = {
+          success: true,
+          firstRound: getFirstRoundResult_(params.internId),
+          secondRound: getSecondRoundExisting_(params.committeeId, params.internId)
+        };
+        break;
+      case 'saveSecondRound':
+        result = saveSecondRound_(params);
+        break;
+      case 'getPeerTargets':
+        result = getPeerTargets_(params.internId);
+        break;
+      case 'getPeerExisting':
+        result = getPeerExisting_(params.evaluatorId, params.targetId);
+        break;
+      case 'savePeerEval':
+        result = savePeerEval_(params);
+        break;
+      case 'getProgress':
+        result = getProgress_();
+        break;
+      case 'getDetailedProgress':
+        result = getDetailedProgress_();
+        break;
+      case 'getAllResults':
+        result = getAllResults_();
+        break;
+      default:
+        result = { success: false, message: '알 수 없는 요청입니다.' };
+    }
+
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, message: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
-
-  btn.addEventListener('click', doLogin);
-  [idInput, pwInput].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
 }
 
-/* ================= 로그인 후 셸 ================= */
-function roleLabel(role) {
-  return { '팀장': '1차 평가 · 팀장', '위원': '2차 평가 · 위원', '인턴': '피어평가', '관리자': '관리자' }[role] || role;
-}
+// ===================== 공통 유틸 =====================
+function sheetToObjects_(sheetName) {
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'sheet_' + sheetName;
+  const cached = cache.get(cacheKey);
+  if (cached) return JSON.parse(cached);
 
-function shellView() {
-  const isAdmin = STATE.user.role === '관리자';
-  return `
-    <div class="topbar">
-      <div class="topbar-left">
-        <div class="topbar-logo">EV</div>
-        <div>
-          <div class="topbar-title">글로벌우수인재 4기 과제발표 평가</div>
-          <div class="topbar-sub">${roleLabel(STATE.user.role)}</div>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <span class="whoami"><b>${STATE.user.name}</b>님</span>
-        <button class="btn btn-ghost" id="logoutBtn">로그아웃</button>
-      </div>
-    </div>
-    <div class="layout">
-      ${isAdmin ? '' : `<div class="sidebar" id="sidebar"><div class="sidebar-title">평가 대상</div><div id="rosterList"></div></div>`}
-      <div class="main"><div class="main-inner" id="mainContent">
-        <div class="empty-state"><div class="icon">📋</div><div>불러오는 중...</div></div>
-      </div></div>
-    </div>
-  `;
-}
-
-function bindShellEvents() {
-  document.getElementById('logoutBtn').addEventListener('click', () => {
-    STATE.user = null; STATE.selectedId = null; STATE.roster = [];
-    render();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(sheetName);
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+  const rows = values.slice(1).filter(r => r.join('') !== '');
+  const result = rows.map(row => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = row[i]);
+    return obj;
   });
+
+  try { cache.put(cacheKey, JSON.stringify(result), 60); } catch (e) { /* 캐시 용량 초과 시 무시 */ }
+  return result;
 }
 
-/* ---------- 명단 로딩 (역할별 분기) ---------- */
-async function loadRoster() {
-  const role = STATE.user.role;
-  if (role === '팀장') {
-    const res = await api('getTeamMembers', { teamLeaderId: STATE.user.id });
-    STATE.roster = res.members || [];
-    renderRoster('팀원이 없습니다');
-  } else if (role === '위원') {
-    const res = await api('getAllInterns');
-    STATE.roster = (res.interns || []).map(it => ({ id: it.id, name: it.name, team: it.team, status: '' }));
-    renderRoster('대상자가 없습니다');
-  } else if (role === '인턴') {
-    const res = await api('getPeerTargets', { internId: STATE.user.id });
-    STATE.roster = res.targets || [];
-    renderRoster(`${res.group || ''} 동료가 없습니다`);
-  } else if (role === '관리자') {
-    renderAdminDashboard();
-  }
+// 저장 직후 캐시를 지워서 다음 조회에 최신 데이터가 반영되게 함
+function clearSheetCache_(sheetName) {
+  CacheService.getScriptCache().remove('sheet_' + sheetName);
 }
 
-function renderRoster(emptyMsg) {
-  const list = document.getElementById('rosterList');
-  if (!list) return;
-  if (STATE.roster.length === 0) {
-    list.innerHTML = `<div class="empty-state"><div class="icon">📭</div><div>${emptyMsg}</div></div>`;
-    return;
+function findSheetRowIndex_(sheet, matchFn) {
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    if (matchFn(values[i])) return i + 1; // 1-based sheet row
   }
-  list.innerHTML = STATE.roster.map(m => `
-    <div class="roster-item ${STATE.selectedId === m.id ? 'active' : ''}" data-id="${m.id}">
-      <div>
-        <div class="roster-name">${m.name}</div>
-        <div class="roster-team">${m.team || ''}</div>
-      </div>
-      ${m.status ? `<span class="pill ${m.status === '완료' ? 'pill-done' : 'pill-pending'}">${m.status}</span>` : ''}
-    </div>
-  `).join('');
-  list.querySelectorAll('.roster-item').forEach(el => {
-    el.addEventListener('click', () => {
-      STATE.selectedId = el.dataset.id;
-      renderRoster(emptyMsg);
-      openForm(STATE.selectedId);
+  return -1;
+}
+
+// ===================== 로그인 =====================
+function login_(id, pw) {
+  if (!id || !pw || id !== pw) {
+    return { success: false, message: '사번과 비밀번호가 일치하지 않습니다.' };
+  }
+
+  const evaluators = sheetToObjects_(SHEET_NAMES.EVALUATORS);
+  const evaluator = evaluators.find(ev => String(ev['사번']) === String(id));
+  if (evaluator) {
+    return {
+      success: true,
+      role: evaluator['역할'], // 팀장 / 위원 / 관리자
+      id: String(evaluator['사번']),
+      name: evaluator['이름']
+    };
+  }
+
+  const interns = sheetToObjects_(SHEET_NAMES.INTERNS);
+  const intern = interns.find(it => String(it['사번']) === String(id));
+  if (intern) {
+    return {
+      success: true,
+      role: '인턴',
+      id: String(intern['사번']),
+      name: intern['이름'],
+      group: intern['그룹']
+    };
+  }
+
+  return { success: false, message: '등록되지 않은 사번입니다.' };
+}
+
+// ===================== 팀장 화면 =====================
+function getTeamMembers_(teamLeaderId) {
+  const interns = sheetToObjects_(SHEET_NAMES.INTERNS);
+  const round1 = sheetToObjects_(SHEET_NAMES.ROUND1);
+
+  const members = interns
+    .filter(it => String(it['팀장사번']) === String(teamLeaderId))
+    .map(it => {
+      const existing = round1.find(r => String(r['인턴사번']) === String(it['사번']));
+      return {
+        id: String(it['사번']),
+        name: it['이름'],
+        team: it['팀'],
+        status: existing && existing['상태'] === '제출완료' ? '완료' : '미완료'
+      };
     });
-  });
+
+  return { success: true, members };
 }
 
-function currentTarget() {
-  return STATE.roster.find(m => m.id === STATE.selectedId);
-}
+function saveFirstRound_(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.ROUND1);
+  const rowIdx = findSheetRowIndex_(sheet, row => String(row[0]) === String(p.internId));
 
-async function openForm(id) {
-  const target = currentTarget();
-  const role = STATE.user.role;
-  const main = document.getElementById('mainContent');
-  main.innerHTML = `<div class="empty-state"><div class="icon">⏳</div><div>불러오는 중...</div></div>`;
+  const rowData = [
+    p.internId, p.teamLeaderId,
+    p.studyGrade, p.studyComment,
+    p.commGrade, p.commComment,
+    p.execGrade, p.execComment,
+    p.overallGrade, p.overallComment,
+    p.finalDecision, // 계약연장 / 계약종료
+    new Date(),
+    p.status || '제출완료'
+  ];
 
-  if (role === '팀장') {
-    const existing = await api('getFirstRoundResult', { internId: id });
-    renderFirstRoundForm(target, existing.exists ? existing : null);
-  } else if (role === '위원') {
-    const ctx = await api('getSecondRoundContext', { committeeId: STATE.user.id, internId: id });
-    const firstRound = ctx.firstRound;
-    const existing = ctx.secondRound;
-    renderSecondRoundForm(target, firstRound.exists ? firstRound : null, existing.exists ? existing : null);
-  } else if (role === '인턴') {
-    const existing = await api('getPeerExisting', { evaluatorId: STATE.user.id, targetId: id });
-    renderPeerForm(target, existing.exists ? existing : null);
+  if (rowIdx > 0) {
+    sheet.getRange(rowIdx, 1, 1, rowData.length).setValues([rowData]);
+  } else {
+    sheet.appendRow(rowData);
   }
+  clearSheetCache_(SHEET_NAMES.ROUND1);
+  return { success: true };
 }
 
-/* ================= 1차 팀장 평가 폼 ================= */
-function renderFirstRoundForm(target, existing) {
-  const draft = {
-    studyGrade: existing?.studyGrade || '', studyComment: existing?.studyComment || '',
-    commGrade: existing?.commGrade || '', commComment: existing?.commComment || '',
-    execGrade: existing?.execGrade || '', execComment: existing?.execComment || '',
-    overallGrade: existing?.overallGrade || '', overallComment: existing?.overallComment || '',
-    finalDecision: existing?.finalDecision || ''
+function getFirstRoundResult_(internId) {
+  const round1 = sheetToObjects_(SHEET_NAMES.ROUND1);
+  const evaluators = sheetToObjects_(SHEET_NAMES.EVALUATORS);
+  const result = round1.find(r => String(r['인턴사번']) === String(internId));
+  if (!result) return { success: true, exists: false };
+
+  const leader = evaluators.find(ev => String(ev['사번']) === String(result['팀장사번']));
+
+  return {
+    success: true,
+    exists: true,
+    teamLeaderName: leader ? leader['이름'] : '',
+    studyGrade: result['학습등급'], studyComment: result['학습코멘트'],
+    commGrade: result['소통협력등급'], commComment: result['소통협력코멘트'],
+    execGrade: result['실행등급'], execComment: result['실행코멘트'],
+    overallGrade: result['종합의견등급'], overallComment: result['종합의견코멘트'],
+    finalDecision: result['최종심의']
   };
-  STATE.formDraft = draft;
-
-  const section = (key, num, title) => `
-    <div class="card">
-      <h3><span class="num">${num}</span>${title}</h3>
-      <div class="grade-row" data-field="${key}Grade">
-        ${GRADES.map(g => `<button type="button" class="grade-btn ${draft[key+'Grade']===g?'selected':''}" data-grade="${g}">${g}</button>`).join('')}
-      </div>
-      <textarea data-field="${key}Comment" placeholder="구체적인 코멘트를 남겨주세요">${draft[key+'Comment']}</textarea>
-    </div>
-  `;
-
-  document.getElementById('mainContent').innerHTML = `
-    <div class="target-header">
-      <div><h2>${target.name}</h2><div class="meta">${target.team || ''} · 1차 팀장평가</div></div>
-    </div>
-    ${section('study', 1, '학습')}
-    ${section('comm', 2, '소통·협력')}
-    ${section('exec', 3, '실행')}
-    ${section('overall', 4, '종합의견')}
-    <div class="card">
-      <h3><span class="num">5</span>최종심의</h3>
-      <div class="decision-row" id="decisionRow">
-        <button type="button" class="decision-btn extend ${draft.finalDecision==='계약연장'?'selected':''}" data-decision="계약연장">계약연장</button>
-        <button type="button" class="decision-btn end ${draft.finalDecision==='계약종료'?'selected':''}" data-decision="계약종료">계약종료</button>
-      </div>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-primary" id="saveBtn">저장하기</button>
-    </div>
-  `;
-
-  bindGradeButtons();
-  document.getElementById('decisionRow').querySelectorAll('.decision-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      draft.finalDecision = btn.dataset.decision;
-      document.getElementById('decisionRow').querySelectorAll('.decision-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-    });
-  });
-  bindTextareas(draft);
-
-  document.getElementById('saveBtn').addEventListener('click', async () => {
-    const btn = document.getElementById('saveBtn');
-    btn.disabled = true; btn.textContent = '저장 중...';
-    await api('saveFirstRound', {
-      internId: target.id, teamLeaderId: STATE.user.id, status: '제출완료', ...draft
-    });
-    btn.disabled = false; btn.textContent = '저장하기';
-    showToast('평가가 저장되었습니다');
-    const m = STATE.roster.find(x => x.id === target.id); if (m) m.status = '완료';
-    renderRoster('팀원이 없습니다');
-  });
 }
 
-/* ================= 2차 위원 평가 폼 ================= */
-function renderSecondRoundForm(target, firstRound, existing) {
-  const draft = { grade: existing?.grade || '', good: existing?.good || '', improve: existing?.improve || '' };
-  STATE.formDraft = draft;
+// ===================== 2차 위원 화면 =====================
+function getAllInterns_() {
+  const interns = sheetToObjects_(SHEET_NAMES.INTERNS);
+  const round2 = sheetToObjects_(SHEET_NAMES.ROUND2);
 
-  document.getElementById('mainContent').innerHTML = `
-    <div class="target-header">
-      <div><h2>${target.name}</h2><div class="meta">${target.team || ''} · 2차 위원평가</div></div>
-    </div>
+  const list = interns.map(it => ({
+    id: String(it['사번']),
+    name: it['이름'],
+    center: it['센터'],
+    team: it['팀']
+  }));
 
-    <div class="card">
-      <h3>1차 팀장평가 결과 <span style="font-weight:400;color:var(--ink-soft);font-size:12.5px;">(참고용)</span></h3>
-      ${firstRound ? `
-        <div class="readonly-box">
-<b>팀장:</b> ${firstRound.teamLeaderName}
-<b>학습:</b> ${firstRound.studyGrade || '-'}  ${firstRound.studyComment || ''}
-<b>소통·협력:</b> ${firstRound.commGrade || '-'}  ${firstRound.commComment || ''}
-<b>실행:</b> ${firstRound.execGrade || '-'}  ${firstRound.execComment || ''}
-<b>종합의견:</b> ${firstRound.overallGrade || '-'}  ${firstRound.overallComment || ''}
-<b>최종심의:</b> ${firstRound.finalDecision || '-'}</div>
-      ` : `<div class="readonly-box">아직 1차 팀장평가가 등록되지 않았습니다.</div>`}
-    </div>
+  return { success: true, interns: list, round2Count: round2.length };
+}
 
-    <div class="card">
-      <h3><span class="num">1</span>과제등급</h3>
-      <div class="grade-row" id="gradeRow">
-        ${GRADES.map(g => `<button type="button" class="grade-btn ${draft.grade===g?'selected':''}" data-grade="${g}">${g}</button>`).join('')}
-      </div>
-    </div>
-    <div class="card">
-      <h3><span class="num">2</span>잘한점</h3>
-      <textarea data-field="good" placeholder="발표에서 잘한 점을 남겨주세요">${draft.good}</textarea>
-    </div>
-    <div class="card">
-      <h3><span class="num">3</span>보완할점</h3>
-      <textarea data-field="improve" placeholder="보완이 필요한 점을 남겨주세요">${draft.improve}</textarea>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-primary" id="saveBtn">저장하기</button>
-    </div>
-  `;
+function getSecondRoundExisting_(committeeId, internId) {
+  const round2 = sheetToObjects_(SHEET_NAMES.ROUND2);
+  const existing = round2.find(r =>
+    String(r['위원사번']) === String(committeeId) && String(r['인턴사번']) === String(internId)
+  );
+  if (!existing) return { success: true, exists: false };
+  return {
+    success: true, exists: true,
+    grade: existing['과제등급'], good: existing['잘한점'], improve: existing['보완할점']
+  };
+}
 
-  document.getElementById('gradeRow').querySelectorAll('.grade-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      draft.grade = btn.dataset.grade;
-      document.getElementById('gradeRow').querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
+function saveSecondRound_(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.ROUND2);
+  const rowIdx = findSheetRowIndex_(sheet, row =>
+    String(row[0]) === String(p.internId) && String(row[1]) === String(p.committeeId)
+  );
+
+  const rowData = [p.internId, p.committeeId, p.grade, p.good, p.improve, new Date(), '제출완료'];
+
+  if (rowIdx > 0) {
+    sheet.getRange(rowIdx, 1, 1, rowData.length).setValues([rowData]);
+  } else {
+    sheet.appendRow(rowData);
+  }
+  clearSheetCache_(SHEET_NAMES.ROUND2);
+  return { success: true };
+}
+
+// ===================== 인턴 피어평가 화면 =====================
+function getPeerTargets_(internId) {
+  const interns = sheetToObjects_(SHEET_NAMES.INTERNS);
+  const self = interns.find(it => String(it['사번']) === String(internId));
+  if (!self) return { success: false, message: '대상자를 찾을 수 없습니다.' };
+
+  const peerEvals = sheetToObjects_(SHEET_NAMES.PEER);
+
+  const targets = interns
+    .filter(it => it['그룹'] === self['그룹'] && String(it['사번']) !== String(internId))
+    .map(it => {
+      const done = peerEvals.some(pe =>
+        String(pe['평가자사번']) === String(internId) && String(pe['대상사번']) === String(it['사번'])
+      );
+      return { id: String(it['사번']), name: it['이름'], team: it['팀'], status: done ? '완료' : '미완료' };
     });
-  });
-  bindTextareas(draft);
 
-  document.getElementById('saveBtn').addEventListener('click', async () => {
-    const btn = document.getElementById('saveBtn');
-    btn.disabled = true; btn.textContent = '저장 중...';
-    await api('saveSecondRound', { internId: target.id, committeeId: STATE.user.id, ...draft });
-    btn.disabled = false; btn.textContent = '저장하기';
-    showToast('평가가 저장되었습니다');
-  });
+  return { success: true, targets, group: self['그룹'] };
 }
 
-/* ================= 인턴 피어평가 폼 ================= */
-function renderPeerForm(target, existing) {
-  const scores = existing?.scores?.map(Number) || [0, 0, 0, 0, 0];
-  const draft = { scores, good: existing?.good || '', improve: existing?.improve || '' };
-  STATE.formDraft = draft;
-
-  document.getElementById('mainContent').innerHTML = `
-    <div class="target-header">
-      <div><h2>${target.name}</h2><div class="meta">${target.team || ''} · 피어평가</div></div>
-    </div>
-    <div class="card">
-      <h3>평가 문항 <span style="font-weight:400;color:var(--ink-soft);font-size:12.5px;">(각 1~10점)</span></h3>
-      <div class="score-grid" id="scoreGrid">
-        ${PEER_QUESTIONS.map((q, i) => `
-          <div class="score-item">
-            <div class="score-q">${i+1}. ${q.kr}</div>
-            <div class="score-q-en">${q.en}</div>
-            <div class="score-scale" data-q="${i}">
-              ${[1,2,3,4,5,6,7,8,9,10].map(n => `<button type="button" class="score-dot ${scores[i]===n?'selected':''}" data-val="${n}">${n}</button>`).join('')}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-    <div class="card">
-      <h3>잘한점</h3>
-      <textarea data-field="good" placeholder="발표에서 잘한 점을 남겨주세요">${draft.good}</textarea>
-    </div>
-    <div class="card">
-      <h3>개선점</h3>
-      <textarea data-field="improve" placeholder="개선이 필요한 점을 남겨주세요">${draft.improve}</textarea>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-primary" id="saveBtn">저장하기</button>
-    </div>
-  `;
-
-  document.querySelectorAll('#scoreGrid .score-scale').forEach(row => {
-    const qIdx = Number(row.dataset.q);
-    row.querySelectorAll('.score-dot').forEach(dot => {
-      dot.addEventListener('click', () => {
-        draft.scores[qIdx] = Number(dot.dataset.val);
-        row.querySelectorAll('.score-dot').forEach(d => d.classList.remove('selected'));
-        dot.classList.add('selected');
-      });
-    });
-  });
-  bindTextareas(draft);
-
-  document.getElementById('saveBtn').addEventListener('click', async () => {
-    if (draft.scores.some(s => !s)) { showToast('모든 문항에 점수를 매겨주세요'); return; }
-    const btn = document.getElementById('saveBtn');
-    btn.disabled = true; btn.textContent = '저장 중...';
-    const res = await api('savePeerEval', {
-      evaluatorId: STATE.user.id, targetId: target.id, group: STATE.user.group, ...draft
-    });
-    btn.disabled = false; btn.textContent = '저장하기';
-    showToast(`저장되었습니다 (등급: ${res.grade || '-'})`);
-    const m = STATE.roster.find(x => x.id === target.id); if (m) m.status = '완료';
-    renderRoster('동료가 없습니다');
-  });
+function getPeerExisting_(evaluatorId, targetId) {
+  const peerEvals = sheetToObjects_(SHEET_NAMES.PEER);
+  const existing = peerEvals.find(pe =>
+    String(pe['평가자사번']) === String(evaluatorId) && String(pe['대상사번']) === String(targetId)
+  );
+  if (!existing) return { success: true, exists: false };
+  return {
+    success: true, exists: true,
+    scores: [existing['문항1'], existing['문항2'], existing['문항3'], existing['문항4'], existing['문항5']],
+    good: existing['잘한점'], improve: existing['개선점']
+  };
 }
 
-/* ---------- 공통 바인딩 ---------- */
-function bindGradeButtons() {
-  document.querySelectorAll('.grade-row').forEach(row => {
-    const field = row.dataset.field;
-    row.querySelectorAll('.grade-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        STATE.formDraft[field] = btn.dataset.grade;
-        row.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-      });
-    });
-  });
-}
-function bindTextareas(draft) {
-  document.querySelectorAll('textarea[data-field]').forEach(ta => {
-    ta.addEventListener('input', () => { draft[ta.dataset.field] = ta.value; });
-  });
-}
+function savePeerEval_(p) {
+  const scores = p.scores.map(Number); // [q1..q5], 각 1~10
+  const total = scores.reduce((a, b) => a + b, 0); // 50점 만점
+  const converted = Math.round((total / 50) * 100 * 10) / 10; // 100점 환산
+  const grade = scoreToGrade_(converted);
 
-/* ================= 관리자 대시보드 ================= */
-async function renderAdminDashboard() {
-  const main = document.getElementById('mainContent');
-  const progress = await api('getProgress');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAMES.PEER);
+  const rowIdx = findSheetRowIndex_(sheet, row =>
+    String(row[0]) === String(p.evaluatorId) && String(row[1]) === String(p.targetId)
+  );
 
-  const bar = (done, total) => `
-    <div class="progress-bar"><div class="progress-bar-fill" style="width:${total ? (done/total*100) : 0}%"></div></div>
-  `;
+  const rowData = [
+    p.evaluatorId, p.targetId, p.group,
+    scores[0], scores[1], scores[2], scores[3], scores[4],
+    total, converted, grade, p.good, p.improve, new Date()
+  ];
 
-  main.innerHTML = `
-    <div class="target-header"><div><h2>진행 현황</h2><div class="meta">실시간 제출 현황</div></div></div>
-    <div class="stat-grid">
-      <div class="stat-card">
-        <div class="label">1차 · 팀장평가</div>
-        <div class="value">${progress.round1.done}<small> / ${progress.round1.total}</small></div>
-        ${bar(progress.round1.done, progress.round1.total)}
-      </div>
-      <div class="stat-card">
-        <div class="label">2차 · 위원평가</div>
-        <div class="value">${progress.round2.done}<small> / ${progress.round2.total}</small></div>
-        ${bar(progress.round2.done, progress.round2.total)}
-      </div>
-      <div class="stat-card">
-        <div class="label">피어평가</div>
-        <div class="value">${progress.peer.done}<small> / ${progress.peer.total}</small></div>
-        ${bar(progress.peer.done, progress.peer.total)}
-      </div>
-    </div>
-    <div class="card">
-      <h3>전체 결과 내보내기</h3>
-      <p style="font-size:13px;color:var(--ink-soft);margin:0 0 14px;">
-        인턴명단·1차·2차·피어평가 원본 데이터를 JSON으로 내려받습니다. Google Sheets에서도 실시간으로 확인 가능합니다.
-      </p>
-      <button class="btn btn-ghost" id="exportBtn">JSON으로 내보내기</button>
-    </div>
-  `;
-
-  document.getElementById('exportBtn').addEventListener('click', async () => {
-    const data = await api('getAllResults');
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `평가결과_${new Date().toISOString().slice(0,10)}.json`;
-    a.click();
-  });
+  if (rowIdx > 0) {
+    sheet.getRange(rowIdx, 1, 1, rowData.length).setValues([rowData]);
+  } else {
+    sheet.appendRow(rowData);
+  }
+  clearSheetCache_(SHEET_NAMES.PEER);
+  return { success: true, grade, converted };
 }
 
-render();
-</script>
-</body>
-</html>
+// 100점 환산 점수 -> 5단계 등급(A/B+/B/C+/C) 변환
+function scoreToGrade_(score) {
+  if (score >= 90) return 'A';
+  if (score >= 80) return 'B+';
+  if (score >= 70) return 'B';
+  if (score >= 60) return 'C+';
+  return 'C';
+}
+
+// ===================== 관리자 화면 =====================
+function getProgress_() {
+  const interns = sheetToObjects_(SHEET_NAMES.INTERNS);
+  const evaluators = sheetToObjects_(SHEET_NAMES.EVALUATORS);
+  const round1 = sheetToObjects_(SHEET_NAMES.ROUND1);
+  const round2 = sheetToObjects_(SHEET_NAMES.ROUND2);
+  const peer = sheetToObjects_(SHEET_NAMES.PEER);
+
+  const teamLeaders = evaluators.filter(ev => ev['역할'] === '팀장');
+  const committees = evaluators.filter(ev => ev['역할'] === '위원');
+
+  const round1Done = teamLeaders.filter(tl => {
+    const myInterns = interns.filter(it => String(it['팀장사번']) === String(tl['사번']));
+    return myInterns.every(it => round1.some(r =>
+      String(r['인턴사번']) === String(it['사번']) && r['상태'] === '제출완료'
+    ));
+  }).length;
+
+  const round2Done = committees.filter(c =>
+    interns.every(it => round2.some(r =>
+      String(r['인턴사번']) === String(it['사번']) && String(r['위원사번']) === String(c['사번'])
+    ))
+  ).length;
+
+  const peerExpectedTotal = interns.reduce((sum, it) => {
+    const groupSize = interns.filter(x => x['그룹'] === it['그룹']).length;
+    return sum + (groupSize - 1);
+  }, 0);
+
+  return {
+    success: true,
+    round1: { done: round1Done, total: teamLeaders.length },
+    round2: { done: round2Done, total: committees.length },
+    peer: { done: peer.length, total: peerExpectedTotal }
+  };
+}
+
+// 관리자 대시보드 상세용: 팀장별 / 위원별 / 인턴별(피어) 미완료자까지 함께 반환
+function getDetailedProgress_() {
+  const interns = sheetToObjects_(SHEET_NAMES.INTERNS);
+  const evaluators = sheetToObjects_(SHEET_NAMES.EVALUATORS);
+  const round1 = sheetToObjects_(SHEET_NAMES.ROUND1);
+  const round2 = sheetToObjects_(SHEET_NAMES.ROUND2);
+  const peer = sheetToObjects_(SHEET_NAMES.PEER);
+
+  const teamLeaders = evaluators.filter(ev => ev['역할'] === '팀장');
+  const committees = evaluators.filter(ev => ev['역할'] === '위원');
+
+  const teamLeaderRows = teamLeaders.map(tl => {
+    const myInterns = interns.filter(it => String(it['팀장사번']) === String(tl['사번']));
+    const pending = myInterns.filter(it => !round1.some(r =>
+      String(r['인턴사번']) === String(it['사번']) && r['상태'] === '제출완료'
+    ));
+    return {
+      id: String(tl['사번']),
+      name: tl['이름'],
+      total: myInterns.length,
+      done: myInterns.length - pending.length,
+      pendingNames: pending.map(it => it['이름'])
+    };
+  });
+
+  const committeeRows = committees.map(c => {
+    const pending = interns.filter(it => !round2.some(r =>
+      String(r['인턴사번']) === String(it['사번']) && String(r['위원사번']) === String(c['사번'])
+    ));
+    return {
+      id: String(c['사번']),
+      name: c['이름'],
+      total: interns.length,
+      done: interns.length - pending.length,
+      pendingNames: pending.map(it => it['이름'])
+    };
+  });
+
+  const peerRows = interns.map(it => {
+    const expected = interns.filter(x => x['그룹'] === it['그룹']).length - 1;
+    const received = peer.filter(pe => String(pe['대상사번']) === String(it['사번'])).length;
+    return {
+      id: String(it['사번']),
+      name: it['이름'],
+      group: it['그룹'],
+      received,
+      expected
+    };
+  });
+
+  return {
+    success: true,
+    teamLeaders: teamLeaderRows,
+    committees: committeeRows,
+    peer: peerRows
+  };
+}
+
+function getAllResults_() {
+  return {
+    success: true,
+    interns: sheetToObjects_(SHEET_NAMES.INTERNS),
+    round1: sheetToObjects_(SHEET_NAMES.ROUND1),
+    round2: sheetToObjects_(SHEET_NAMES.ROUND2),
+    peer: sheetToObjects_(SHEET_NAMES.PEER)
+  };
+}
